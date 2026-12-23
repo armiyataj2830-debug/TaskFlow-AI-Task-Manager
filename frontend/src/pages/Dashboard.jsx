@@ -18,6 +18,7 @@ function Dashboard() {
         dueDate: ""
     });
 
+    // Fetch all tasks
     const fetchTasks = async () => {
         try {
             const response = await API.get("/tasks");
@@ -33,11 +34,13 @@ function Dashboard() {
         fetchTasks();
     }, []);
 
+    // Logout
     const handleLogout = () => {
         localStorage.removeItem("token");
         navigate("/");
     };
 
+    // Add new task
     const handleAddTask = async (e) => {
         e.preventDefault();
 
@@ -54,7 +57,6 @@ function Dashboard() {
 
             setShowForm(false);
             await fetchTasks();
-
             setActivePage("My Tasks");
 
         } catch (error) {
@@ -65,69 +67,87 @@ function Dashboard() {
         }
     };
 
-const handleCompleteTask = async (taskId) => {
-    try {
-        await API.put(`/tasks/${taskId}`, {
-            status: "completed"
-        });
+    // Start task
+    const handleStartTask = async (taskId) => {
+        try {
+            await API.put(`/tasks/${taskId}`, {
+                status: "in-progress"
+            });
 
-        alert("Task completed successfully!");
+            await fetchTasks();
+            alert("Task moved to In Progress!");
 
-        await fetchTasks();
+        } catch (error) {
+            alert(
+                error.response?.data?.message ||
+                "Unable to start task"
+            );
+        }
+    };
 
-    } catch (error) {
-        alert(
-            error.response?.data?.message ||
-            "Unable to complete task"
-        );
-    }
-};
-const handleStartTask = async (taskId) => {
-    try {
-        await API.put(`/tasks/${taskId}`, {
-            status: "in-progress"
-        });
+    // Complete task
+    const handleCompleteTask = async (taskId) => {
+        try {
+            await API.put(`/tasks/${taskId}`, {
+                status: "completed"
+            });
 
-        await fetchTasks();
+            await fetchTasks();
+            alert("Task completed successfully!");
 
-        alert("Task moved to In Progress!");
+        } catch (error) {
+            alert(
+                error.response?.data?.message ||
+                "Unable to complete task"
+            );
+        }
+    };
 
-    } catch (error) {
-        alert("Unable to update task status");
-    }
-};
-
+    // Dashboard statistics
     const totalTasks = tasks.length;
 
     const pendingTasks = tasks.filter(
         task => task.status === "pending"
     ).length;
 
-    const completedTasks = tasks.filter(
-        task => task.status === "completed"
-    ).length;
-
     const inProgressTasks = tasks.filter(
         task => task.status === "in-progress"
     ).length;
 
+    const completedTasks = tasks.filter(
+        task => task.status === "completed"
+    ).length;
+
+    // Display tasks according to selected page
     const displayedTasks =
         activePage === "Completed"
             ? tasks.filter(task => task.status === "completed")
+            : activePage === "In Progress"
+            ? tasks.filter(task => task.status === "in-progress")
+            : activePage === "My Tasks"
+            ? tasks
             : tasks;
 
     return (
         <div className="dashboard-container">
 
+            {/* Sidebar */}
             <aside className="sidebar">
-
                 <h2>TaskFlow AI</h2>
 
                 <nav>
-                    {["Dashboard", "My Tasks", "Completed", "AI Assistant"].map(page => (
+                    {[
+                        "Dashboard",
+                        "My Tasks",
+                        "In Progress",
+                        "Completed",
+                        "AI Assistant"
+                    ].map(page => (
                         <button
                             key={page}
-                            className={activePage === page ? "active" : ""}
+                            className={
+                                activePage === page ? "active" : ""
+                            }
                             onClick={() => setActivePage(page)}
                         >
                             {page}
@@ -141,15 +161,18 @@ const handleStartTask = async (taskId) => {
                 >
                     Logout
                 </button>
-
             </aside>
 
+            {/* Main Content */}
             <main className="dashboard-main">
 
+                {/* Header */}
                 <header className="dashboard-header">
                     <div>
                         <h1>{activePage}</h1>
-                        <p>Welcome back! Manage your productivity smarter.</p>
+                        <p>
+                            Welcome back! Manage your productivity smarter.
+                        </p>
                     </div>
 
                     <button
@@ -160,119 +183,175 @@ const handleStartTask = async (taskId) => {
                     </button>
                 </header>
 
+                {/* Dashboard Statistics */}
                 {activePage === "Dashboard" && (
-                    <>
-                        <section className="stats-container">
+                    <section className="stats-container">
 
-                            <div
-                                className="stat-card clickable"
-                                onClick={() => setActivePage("My Tasks")}
-                            >
-                                <h3>Total Tasks</h3>
-                                <h1>{totalTasks}</h1>
-                            </div>
+                        <div
+                            className="stat-card clickable"
+                            onClick={() => setActivePage("My Tasks")}
+                        >
+                            <h3>Total Tasks</h3>
+                            <h1>{totalTasks}</h1>
+                        </div>
 
-                            <div
-                                className="stat-card clickable"
-                                onClick={() => setActivePage("My Tasks")}
-                            >
-                                <h3>Pending Tasks</h3>
-                                <h1>{pendingTasks}</h1>
-                            </div>
+                        <div
+                            className="stat-card clickable"
+                            onClick={() => setActivePage("My Tasks")}
+                        >
+                            <h3>Pending Tasks</h3>
+                            <h1>{pendingTasks}</h1>
+                        </div>
 
-                            <div
-                                className="stat-card clickable"
-                                onClick={() => setActivePage("Completed")}
-                            >
-                                <h3>Completed Tasks</h3>
-                                <h1>{completedTasks}</h1>
-                            </div>
+                        <div
+                            className="stat-card clickable"
+                            onClick={() => setActivePage("In Progress")}
+                        >
+                            <h3>In Progress</h3>
+                            <h1>{inProgressTasks}</h1>
+                        </div>
 
-                            <div
-                                className="stat-card clickable"
-                                onClick={() => setActivePage("My Tasks")}
-                            >
-                                <h3>In Progress</h3>
-                                <h1>{inProgressTasks}</h1>
-                            </div>
+                        <div
+                            className="stat-card clickable"
+                            onClick={() => setActivePage("Completed")}
+                        >
+                            <h3>Completed Tasks</h3>
+                            <h1>{completedTasks}</h1>
+                        </div>
 
-                        </section>
-                    </>
+                    </section>
                 )}
 
+                {/* AI Assistant */}
                 {activePage === "AI Assistant" ? (
+
                     <section className="task-section">
                         <h2>AI Task Assistant</h2>
-                        <p>Use AI to generate task descriptions and break large tasks into smaller steps.</p>
-                        <p>Your AI assistant section is ready for integration.</p>
+
+                        <p>
+                            Use AI to generate task descriptions and
+                            break large tasks into smaller steps.
+                        </p>
+
+                        <p>
+                            Your AI assistant section is ready for
+                            integration.
+                        </p>
                     </section>
+
                 ) : (
+
+                    /* Task List */
                     <section className="task-section">
 
                         <h2>
                             {activePage === "Completed"
                                 ? "Completed Tasks"
-                                : "My Tasks"}
+                                : activePage === "In Progress"
+                                ? "In Progress Tasks"
+                                : activePage === "My Tasks"
+                                ? "My Tasks"
+                                : "All Tasks"}
                         </h2>
 
                         {loading ? (
                             <p>Loading tasks...</p>
                         ) : displayedTasks.length === 0 ? (
-                            <p>No tasks available. Add your first task!</p>
+
+                            <p>
+                                No tasks available. Add your first task!
+                            </p>
+
                         ) : (
 
-displayedTasks.map(task => (
-    <div className="task-item" key={task._id}>
-        <div>
-            <h3>{task.title}</h3>
+                            displayedTasks.map(task => (
 
-            <p>{task.description}</p>
+                                <div
+                                    className="task-item"
+                                    key={task._id}
+                                >
 
-            <span>Status: {task.status}</span>
+                                    <div className="task-info">
+                                        <h3>{task.title}</h3>
 
-            {task.dueDate && (
-                <p>
-                    Due: {new Date(task.dueDate).toLocaleDateString()}
-                </p>
-            )}
-        </div>
+                                        <p>{task.description}</p>
 
-        {task.status !== "completed" && (
-            <button
-                className="complete-btn"
-                onClick={() => handleCompleteTask(task._id)}
-            >
-                ✓ Mark as Complete
-            </button>
-        )}
+                                        <span>
+                                            Status: {task.status}
+                                        </span>
 
-        {task.status === "completed" && (
-            <span className="completed-label">
-                ✓ Completed
-            </span>
-        )}
-    </div>
-))
+                                        {task.dueDate && (
+                                            <p>
+                                                Due:{" "}
+                                                {new Date(
+                                                    task.dueDate
+                                                ).toLocaleDateString()}
+                                            </p>
+                                        )}
+                                    </div>
 
-                            
+                                    <div className="task-actions">
+
+                                        {/* Start button */}
+                                        {task.status === "pending" && (
+                                            <button
+                                                className="start-btn"
+                                                onClick={() =>
+                                                    handleStartTask(task._id)
+                                                }
+                                            >
+                                                Start
+                                            </button>
+                                        )}
+
+                                        {/* Complete button */}
+                                        {(task.status === "pending" ||
+                                            task.status === "in-progress") && (
+                                            <button
+                                                className="complete-btn"
+                                                onClick={() =>
+                                                    handleCompleteTask(task._id)
+                                                }
+                                            >
+                                                ✓ Mark as Complete
+                                            </button>
+                                        )}
+
+                                        {/* Completed label */}
+                                        {task.status === "completed" && (
+                                            <span className="completed-label">
+                                                ✓ Completed
+                                            </span>
+                                        )}
+
+                                    </div>
+
+                                </div>
+
+                            ))
                         )}
 
                     </section>
                 )}
 
+                {/* Add Task Form */}
                 {showForm && (
+
                     <div className="modal-overlay">
+
                         <div className="task-modal">
 
-                            <h2>Create New Task</h2>
+                            <h2>Add New Task</h2>
 
                             <form onSubmit={handleAddTask}>
 
+                                <label>Task Title</label>
+
                                 <input
                                     type="text"
-                                    placeholder="Task Title"
+                                    placeholder="Enter task title"
                                     value={formData.title}
-                                    onChange={e =>
+                                    onChange={(e) =>
                                         setFormData({
                                             ...formData,
                                             title: e.target.value
@@ -281,10 +360,12 @@ displayedTasks.map(task => (
                                     required
                                 />
 
+                                <label>Description</label>
+
                                 <textarea
-                                    placeholder="Task Description"
+                                    placeholder="Enter task description"
                                     value={formData.description}
-                                    onChange={e =>
+                                    onChange={(e) =>
                                         setFormData({
                                             ...formData,
                                             description: e.target.value
@@ -297,7 +378,7 @@ displayedTasks.map(task => (
                                 <input
                                     type="date"
                                     value={formData.dueDate}
-                                    onChange={e =>
+                                    onChange={(e) =>
                                         setFormData({
                                             ...formData,
                                             dueDate: e.target.value
@@ -305,21 +386,25 @@ displayedTasks.map(task => (
                                     }
                                 />
 
-                                <button type="submit">
-                                    Save Task
-                                </button>
+                                <div className="modal-buttons">
 
-                                <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={() => setShowForm(false)}
-                                >
-                                    Cancel
-                                </button>
+                                    <button type="submit">
+                                        Add Task
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowForm(false)}
+                                    >
+                                        Cancel
+                                    </button>
+
+                                </div>
 
                             </form>
 
                         </div>
+
                     </div>
                 )}
 
